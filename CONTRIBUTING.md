@@ -34,14 +34,14 @@ from trellis_analytics import Envelope, ResultState
 from trellis_analytics.manifest import RoutineManifest
 
 
-def empty_tables(row_counts: dict[str, int] | None) -> dict:
+def empty_tables(row_counts: dict[str, int] | None = None) -> dict:
     """How many tables have no rows. `row_counts` is None when nobody has counted them."""
     if row_counts is None:
         envelope = Envelope(result_state=ResultState.NOT_ESTABLISHED, result_state_reason="the rows were never counted")
-        return {"envelope": envelope, "empty": None}
+        return {"envelope": envelope.model_dump(mode="json"), "empty": None}
     empty = sorted(name for name, rows in row_counts.items() if rows == 0)
     state = ResultState.MEASURED if empty else ResultState.NOTHING_FOUND
-    return {"envelope": Envelope(result_state=state), "empty": empty}
+    return {"envelope": Envelope(result_state=state).model_dump(mode="json"), "empty": empty}
 
 
 EMPTY_TABLES = RoutineManifest(
@@ -81,7 +81,8 @@ pip install -e my-analytics
 python -c "from trellis_analytics.discovery import discover; print(sorted(discover()))"
 ```
 
-`empty_tables` is in the list, so a report spec can now use it by that name.
+`empty_tables` is in the list, so a report spec can now use it by that name. The report reads the state from the
+`envelope`, which is why the function returns it as plain data (`model_dump`).
 
 If your routine needs data that Resource Explorer holds, ask for it through a reader instead of opening the database
 yourself. See "Writing a routine" in the [README](README.md#writing-a-routine).
